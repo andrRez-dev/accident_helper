@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Incident;
+use App\Models\Photo;
+use Illuminate\Support\Facades\Storage;
+use App\Models\IncidentType;
+use App\Models\HelpRequest;
+use League\Uri\Builder;
+
+class IncidentsController extends Controller
+{
+    /**
+     * Get accidents
+     */
+    public function get(Request $request){
+        $incidents = Incident::query()
+        ->with([
+            'user:id,name,email,phone',
+            'type:id,name',
+            'photo:id,path',
+            'help_request:id,inc_id,user_id,status',
+        ])
+        ->latest('created_at')
+        ->get();
+
+
+        return response()->json([
+            'status' => true,
+            'count' => $incidents->count(),
+            'data' => $incidents->map(function ($incident) {
+                return [
+                    'id' => $incident->id,
+                    'description' => $incident->description,
+                    'long' => (float) $incident->long,
+                    'lat' => (float) $incident->lat,
+
+                    'type' => $incident->type,
+                    'photo' => $incident->photo
+                    ? (
+                        parse_url($incident->photo->path, PHP_URL_SCHEME) !== null
+                            ? $incident->photo->path
+                            : Storage::disk('public')->url($incident->photo->path)
+                    )
+                    : null,
+
+                    'user' => $incident->user ? [
+                        'id' => $incident->user->id,
+                        'name' => $incident->user->name,
+
+                        'email' => $incident->help_request
+                            ->contains('status', 'accepted')
+                                ? $incident->user->email
+                                : null,
+
+                        'phone' => $incident->help_request
+                            ->contains('status', 'accepted')
+                                ? $incident->user->phone
+                                : null,
+                    ] : null,
+
+                    'help_request' => $incident->help_request,
+                ];
+            }),
+        ]);
+    }
+
+    public function create(Request $req){
+        $user = $req->user();
+
+        $req->validate([
+            'type_id' => "required|exists:types_of_incidents,id",
+            'description' => "required|string|max:255",
+            'long' => 'required|numeric|decimal:0,15|min:0|max:90',
+            'lat' => 'required|numeric|decimal:0,15|min:0|max:90',
+            'photo' => 'image'
+        ]);
+
+        $incident = Incident::create([
+            'user_id' => $user->id,
+            'type_id' => $req['type_id'],
+            'description' => $req['description'],
+            'long' => $req['long'],
+            'lat' => $req['lat']
+        ]);
+
+        $photoPath = $req->file('photo')->store("incidentsPhotos/{$incident->id}", 'public');
+        
+        $photo = Photo::create([
+            'path' => $photoPath
+        ]);
+
+        $incident->update([
+            'photo_id' => $photo->id
+        ]);
+
+        return response()->json([
+            'message' => 'Successfull'
+        ]);
+    }
+
+    public function edit(Request $req, string $incident_id){
+        $user = $req->user();
+        $req->merge(['incident_id' => $incident_id]);
+        $req->validate([
+            'incident_id' => 'required|exists:incidents,id',
+            'type_id' => "required|exists:types_of_incidents,id",
+            'description' => "required|string|max:255",
+            'long' => 'required|numeric|decimal:0,15',
+            'lat' => 'required|numeric|decimal:0,15',
+            'photo' => 'image'
+        ]);
+
+        $incident = Incident::where('id', $req['incident_id'])->first();
+        if(empty($incident) || $incident->user_id != $user->id){
+            return response()->json([
+                'message' => 'Bad request'
+            ]);
+        }
+        
+        $incident->update([
+            'user_id' => $user->id,
+            'type_id' => $req['type_id'],
+            'description' => $req['description'],
+            'long' => $req['long'],
+            'lat' => $req['lat']
+        ]);
+
+        if($req->hasFile('photo') && $req->file('file')->isValid()){
+            Storage::delete($incident->photo->path);
+            $req->file('photo')->store("incidentsPhotos/{$incident->id}", 'public');
+        }
+        
+        return response()->json([
+            'message' => 'Successfull'
+        ]);
+    }
+
+    public function closeIncident(Request $req, string $incident_id){
+        $user = $req->user();
+
+        $req->merge(['incident_id' => $incident_id]);
+        $req->validate([
+            'incident_id' => 'required|exists:types_of_incidents,id'
+        ]);
+
+        $incident = Incident::where('id', $req['incident_id'])->first();
+
+        if($incident->user->id != $user->id){
+            return response()->json([
+                'message' => 'Bad request'
+            ], 400);
+        }
+
+        $incident->update([
+            'is_active' => false
+        ]);
+
+        return response()->json([
+            'message' => 'Successfull'
+        ], 200);
+    }
+}

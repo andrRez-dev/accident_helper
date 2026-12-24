@@ -1,0 +1,451 @@
+
+<div class="min-h-screen bg-slate-50 text-slate-900">
+
+  <div class="flex min-h-screen">
+
+    <!-- Sidebar -->
+    <aside class="hidden w-64 shrink-0 flex-col bg-slate-900 text-white md:flex">
+
+      <!-- Logo -->
+      <div class="flex h-24 items-center gap-3 px-7">
+        <span class="text-3xl">🚘</span>
+        <span class="text-2xl font-bold tracking-tight">RoadHelp</span>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="mt-5 flex-1 space-y-2 px-3">
+
+        <a class="flex cursor-pointer items-center gap-4 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white">
+          <span class="text-xl">⌂</span>
+          Dashboard
+        </a>
+
+        <a class="flex cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-slate-800">
+          <span class="text-xl">▤</span>
+          My Incidents
+        </a>
+
+        <a class="flex cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-slate-800">
+          <span class="text-xl">◉</span>
+          Help Requests
+        </a>
+
+        <a class="flex cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-slate-800">
+          <span class="text-xl">♙</span>
+          Profile
+        </a>
+
+      </nav>
+
+      <!-- Logout -->
+      <div class="border-t border-slate-700 p-5">
+        <button class="flex items-center gap-3 text-slate-300 transition hover:text-white">
+          <span class="text-xl">⇥</span>
+          Log out
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+
+      <!-- Header -->
+      <header class="mb-6 flex items-center justify-between gap-4">
+
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight">
+            Dashboard
+          </h1>
+
+          <p class="mt-1 text-sm text-slate-500 sm:text-base">
+            Recent incidents and active help requests
+          </p>
+        </div>
+
+        <div class="flex items-center gap-4">
+
+          <!-- Notifications -->
+          <button class="relative rounded-full bg-white p-3 shadow-sm">
+            <span class="text-xl">♧</span>
+
+            <span class="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
+              2
+            </span>
+          </button>
+
+          <!-- User profile -->
+          <div class="hidden items-center gap-3 sm:flex">
+
+            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-semibold text-white">
+              AS
+            </div>
+
+            <span class="font-medium">Andrew Smith</span>
+            <span>⌄</span>
+
+          </div>
+
+        </div>
+
+      </header>
+
+      <!-- Dashboard Grid -->
+      <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
+
+        <!-- LEFT COLUMN -->
+        <section class="min-w-0 space-y-5">
+
+          <!-- Help Banner -->
+          <div class="relative flex min-h-52 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-blue-100 to-blue-200 p-6">
+
+            <div class="relative z-10 max-w-md">
+
+              <div class="mb-3 flex items-center gap-3">
+
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-600 text-3xl text-white">
+                  ✚
+                </div>
+
+                <h2 class="text-2xl font-bold">
+                  Need assistance?
+                </h2>
+
+              </div>
+
+              <p class="mb-4 text-slate-700">
+                Having trouble on the road?
+                Send a help request and other users
+                will be able to assist you.
+              </p>
+
+              <button
+                (click)="createHelpRequest()"
+                class="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-lg transition hover:bg-blue-700 active:scale-95">
+
+                ➤ Send a help request →
+
+              </button>
+
+            </div>
+
+            <div class="pointer-events-none absolute -bottom-3 right-5 text-8xl opacity-30">
+              🚗
+            </div>
+
+          </div>
+
+          <!-- Recent Incidents -->
+          <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+            <div class="mb-4 flex items-center justify-between">
+
+              <h2 class="text-xl font-bold">
+                Recent Incidents
+              </h2>
+
+              <button class="text-sm font-semibold text-blue-600 hover:text-blue-800">
+                View all →
+              </button>
+
+            </div>
+
+            <div class="divide-y divide-slate-100">
+
+              <div
+                *ngFor="let incident of incidents"
+                (click)="selectIncident(incident.id)"
+                class="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-slate-50"
+                [ngClass]="{
+                  'bg-blue-50': selectedIncidentId === incident.id
+                }">
+
+                <!-- Incident Image -->
+                <img
+                  [src]="incident.image"
+                  [alt]="incident.title"
+                  class="h-14 w-20 shrink-0 rounded-lg object-cover">
+
+                <!-- Incident Info -->
+                <div class="min-w-0 flex-1">
+
+                  <div class="flex flex-wrap items-center gap-2">
+
+                    <h3 class="truncate font-semibold">
+                      {{ incident.title }}
+                    </h3>
+
+                    <span
+                      class="rounded-full px-2 py-1 text-xs font-semibold"
+                      [ngClass]="getStatusClass(incident.status)">
+
+                      {{ getStatusLabel(incident.status) }}
+
+                    </span>
+
+                  </div>
+
+                  <p class="mt-1 truncate text-sm text-slate-500">
+                    {{ incident.address }}
+                  </p>
+
+                </div>
+
+                <!-- Time -->
+                <div class="hidden text-sm text-slate-500 sm:block">
+                  {{ incident.time }}
+                </div>
+
+                <span class="text-xl text-slate-400">›</span>
+
+              </div>
+
+            </div>
+
+          </section>
+
+          <!-- Incident Information -->
+          <section
+            *ngIf="selectedIncident as incident"
+            class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+            <h2 class="mb-4 text-xl font-bold">
+              Incident Information
+            </h2>
+
+            <div class="flex flex-col gap-5 sm:flex-row">
+
+              <!-- Image -->
+              <img
+                [src]="incident.image"
+                [alt]="incident.title"
+                class="h-44 w-full rounded-xl object-cover sm:w-40">
+
+              <!-- Details -->
+              <div class="min-w-0 flex-1">
+
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+
+                  <h3 class="text-lg font-bold">
+                    {{ incident.title }}
+                  </h3>
+
+                  <span
+                    class="rounded-full px-2 py-1 text-xs font-semibold"
+                    [ngClass]="getStatusClass(incident.status)">
+
+                    {{ getStatusLabel(incident.status) }}
+
+                  </span>
+
+                </div>
+
+                <p class="mb-4 text-sm text-slate-600">
+                  {{ incident.description }}
+                </p>
+
+                <div class="grid grid-cols-1 gap-2 text-sm text-slate-500 sm:grid-cols-2">
+
+                  <p>📅 {{ incident.date }} {{ incident.time }}</p>
+
+                  <p>📍 {{ incident.address }}</p>
+
+                  <p>👤 {{ incident.author }}</p>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
+
+              <button
+                (click)="editIncident(incident)"
+                class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50">
+
+                ✎ Edit
+
+              </button>
+
+              <button
+                (click)="deleteIncident(incident)"
+                class="rounded-lg border border-red-500 px-4 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-50">
+
+                🗑 Delete
+
+              </button>
+
+            </div>
+
+          </section>
+
+        </section>
+
+        <!-- RIGHT COLUMN -->
+        <section class="min-w-0 space-y-5">
+
+          <!-- Incident Details Panel -->
+          <section
+            *ngIf="selectedIncident as incident"
+            class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+            <div class="mb-4 flex items-center justify-between gap-2">
+
+              <h2 class="text-xl font-bold">
+                Incident Details
+              </h2>
+
+              <span
+                class="rounded-full px-3 py-1 text-xs font-semibold"
+                [ngClass]="getStatusClass(incident.status)">
+
+                ● {{ getStatusLabel(incident.status) }}
+
+              </span>
+
+            </div>
+
+            <!-- Map Placeholder -->
+            <div class="relative mb-5 flex h-64 items-center justify-center overflow-hidden rounded-xl bg-emerald-50">
+
+              <div class="absolute inset-0 opacity-50"
+                style="background-image: linear-gradient(35deg, transparent 47%, white 48%, white 51%, transparent 52%), linear-gradient(125deg, transparent 47%, white 48%, white 51%, transparent 52%); background-size: 90px 90px;">
+              </div>
+
+              <div class="absolute h-1 w-full rotate-12 bg-amber-300"></div>
+
+              <div class="absolute h-full w-1 -rotate-12 bg-white"></div>
+
+              <div class="relative flex flex-col items-center">
+
+                <span class="text-4xl">📍</span>
+
+                <span class="rounded-lg bg-white px-3 py-1 text-sm font-semibold shadow">
+                  {{ incident.address }}
+                </span>
+
+              </div>
+
+            </div>
+
+            <!-- Details -->
+            <h3 class="mb-3 text-lg font-bold">
+              🚘 {{ incident.title }}
+            </h3>
+
+            <div class="space-y-3 text-sm">
+
+              <p>
+                <span class="font-semibold text-slate-500">Date and time:</span>
+                {{ incident.date }}, {{ incident.time }}
+              </p>
+
+              <p>
+                <span class="font-semibold text-slate-500">Location:</span>
+                {{ incident.address }}
+              </p>
+
+              <p>
+                <span class="font-semibold text-slate-500">Description:</span>
+                {{ incident.description }}
+              </p>
+
+              <p>
+                <span class="font-semibold text-slate-500">Author:</span>
+                {{ incident.author }}
+              </p>
+
+            </div>
+
+            <!-- Help Requests -->
+            <div class="mt-5 border-t border-slate-200 pt-5">
+
+              <h3 class="mb-3 font-bold">
+                Help Requests ({{ pendingRequests.length }})
+              </h3>
+
+              <div
+                *ngFor="let request of pendingRequests"
+                class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
+
+                <img
+                  [src]="request.avatar"
+                  [alt]="request.user"
+                  class="h-10 w-10 rounded-full object-cover">
+
+                <div class="min-w-0 flex-1">
+
+                  <p class="font-semibold">
+                    {{ request.user }}
+                  </p>
+
+                  <p class="text-xs text-slate-500">
+                    {{ request.description }}
+                  </p>
+
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+
+                  <button
+                    (click)="acceptRequest(request)"
+                    class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700">
+
+                    ✓ Accept
+
+                  </button>
+
+                  <button
+                    (click)="rejectRequest(request)"
+                    class="rounded-lg border border-red-500 px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50">
+
+                    ✕ Reject
+
+                  </button>
+
+                </div>
+
+              </div>
+
+              <p
+                *ngIf="pendingRequests.length === 0"
+                class="rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">
+
+                No pending help requests.
+
+              </p>
+
+            </div>
+
+            <!-- Close Incident -->
+            <div
+              *ngIf="incident.status !== 'resolved'"
+              class="mt-5 border-t border-slate-200 pt-5">
+
+              <h3 class="mb-3 font-bold">
+                Incident Actions
+              </h3>
+
+              <button
+                (click)="closeIncident(incident)"
+                class="w-full rounded-xl bg-green-600 px-4 py-3 font-semibold text-white transition hover:bg-green-700">
+
+                ✓ Close Incident
+
+              </button>
+
+            </div>
+
+          </section>
+
+        </section>
+
+      </div>
+
+    </main>
+
+  </div>
+
+</div>

@@ -1,12 +1,12 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { DashboardComponent } from './dashboard/dashboard.component';
+import { DashboardComponent } from './components/dashboard/dashboard.component';
 
 @Component({
+  imports: [RouterOutlet],
   selector: 'app-root',
-  standalone: true,
-  imports: [DashboardComponent],
-  template: '<app-dashboard />'
+  styleUrl: './app.css',
+  templateUrl: './app.html',
 })
 export class App {
   protected readonly title = signal('frontend-temp');

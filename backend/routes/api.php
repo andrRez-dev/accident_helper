@@ -28,6 +28,9 @@ Route::post('/user/logout', [UsersController::class, 'log_out'])
 Route::get('accidents', [IncidentsController::class, 'get'])
 ->middleware('auth:sanctum');
 
+Route::get('accident_form', [IncidentsController::class, 'get_form_data'])
+->middleware('auth:sanctum');
+
 /**
  * Create accident
  */

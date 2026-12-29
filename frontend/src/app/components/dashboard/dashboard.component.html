@@ -1,3 +1,8 @@
+<app-error-modal
+  [message]="errorMessage()"
+  (closed)="errorMessage.set(null)"
+/>
+
 
 <div class="min-h-screen bg-slate-50 text-slate-900">
 
@@ -30,22 +35,24 @@
           Help Requests
         </a>
 
-        <a class="flex cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-slate-800">
-          <span class="text-xl">♙</span>
-          Profile
-        </a>
-
       </nav>
 
       <!-- Logout -->
       <div class="border-t border-slate-700 p-5">
-        <button class="flex items-center gap-3 text-slate-300 transition hover:text-white">
+        <button (click)="logout()" 
+        class="flex items-center gap-3 text-slate-300 transition hover:text-white">
           <span class="text-xl">⇥</span>
           Log out
         </button>
       </div>
 
     </aside>
+
+    <app-add-incident-modal
+    [isOpen]="isModalOpen()"
+    (closed)="isModalOpen.set(false)"
+    (incidentCreated)="loadIncidents()"
+    />
 
     <!-- Main Content -->
     <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
@@ -78,10 +85,10 @@
           <div class="hidden items-center gap-3 sm:flex">
 
             <div class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-semibold text-white">
-              AS
+            🧑
             </div>
 
-            <span class="font-medium">Andrew Smith</span>
+            <span class="font-medium">{{ user_name }}</span>
             <span>⌄</span>
 
           </div>
@@ -120,7 +127,7 @@
               </p>
 
               <button
-                (click)="createHelpRequest()"
+                (click)="isModalOpen.set(true)"
                 class="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-lg transition hover:bg-blue-700 active:scale-95">
 
                 ➤ Send a help request →
@@ -144,16 +151,12 @@
                 Recent Incidents
               </h2>
 
-              <button class="text-sm font-semibold text-blue-600 hover:text-blue-800">
-                View all →
-              </button>
-
             </div>
 
             <div class="divide-y divide-slate-100">
 
               <div
-                *ngFor="let incident of incidents"
+                *ngFor="let incident of incidents()"
                 (click)="selectIncident(incident.id)"
                 class="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-slate-50"
                 [ngClass]="{
@@ -161,10 +164,19 @@
                 }">
 
                 <!-- Incident Image -->
-                <img
-                  [src]="incident.image"
-                  [alt]="incident.title"
+                <div *ngIf="incident.photo">
+                  <img
+                  [src]="incident.photo"
+                  [alt]="incident.type"
                   class="h-14 w-20 shrink-0 rounded-lg object-cover">
+                </div>
+                <div *ngIf="!incident.photo">
+                    <img
+                    src='https://t4.ftcdn.net/jpg/08/01/95/73/360_F_801957312_aprP5xc2oDSHKPnljww7JKX5fLMWwQL5.jpg'
+                    [alt]="incident.type"
+                    class="h-14 w-20 shrink-0 rounded-lg object-cover"
+                    >
+                </div>
 
                 <!-- Incident Info -->
                 <div class="min-w-0 flex-1">
@@ -172,110 +184,33 @@
                   <div class="flex flex-wrap items-center gap-2">
 
                     <h3 class="truncate font-semibold">
-                      {{ incident.title }}
+                      {{ incident.type }}
                     </h3>
 
                     <span
                       class="rounded-full px-2 py-1 text-xs font-semibold"
-                      [ngClass]="getStatusClass(incident.status)">
+                      [ngClass]="getStatusClass(incident.is_active)">
 
-                      {{ getStatusLabel(incident.status) }}
+                      {{ getStatusLabel(incident.is_active) }}
 
                     </span>
 
                   </div>
 
                   <p class="mt-1 truncate text-sm text-slate-500">
-                    {{ incident.address }}
+                    {{ incident.long }}, {{ incident.lat }}
                   </p>
 
                 </div>
 
                 <!-- Time -->
                 <div class="hidden text-sm text-slate-500 sm:block">
-                  {{ incident.time }}
+                  {{ incident.created_at | date: 'dd.MM.yyyy HH:mm' }}
                 </div>
 
                 <span class="text-xl text-slate-400">›</span>
 
               </div>
-
-            </div>
-
-          </section>
-
-          <!-- Incident Information -->
-          <section
-            *ngIf="selectedIncident as incident"
-            class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
-            <h2 class="mb-4 text-xl font-bold">
-              Incident Information
-            </h2>
-
-            <div class="flex flex-col gap-5 sm:flex-row">
-
-              <!-- Image -->
-              <img
-                [src]="incident.image"
-                [alt]="incident.title"
-                class="h-44 w-full rounded-xl object-cover sm:w-40">
-
-              <!-- Details -->
-              <div class="min-w-0 flex-1">
-
-                <div class="mb-2 flex flex-wrap items-center gap-2">
-
-                  <h3 class="text-lg font-bold">
-                    {{ incident.title }}
-                  </h3>
-
-                  <span
-                    class="rounded-full px-2 py-1 text-xs font-semibold"
-                    [ngClass]="getStatusClass(incident.status)">
-
-                    {{ getStatusLabel(incident.status) }}
-
-                  </span>
-
-                </div>
-
-                <p class="mb-4 text-sm text-slate-600">
-                  {{ incident.description }}
-                </p>
-
-                <div class="grid grid-cols-1 gap-2 text-sm text-slate-500 sm:grid-cols-2">
-
-                  <p>📅 {{ incident.date }} {{ incident.time }}</p>
-
-                  <p>📍 {{ incident.address }}</p>
-
-                  <p>👤 {{ incident.author }}</p>
-
-                </div>
-
-              </div>
-
-            </div>
-
-            <!-- Actions -->
-            <div class="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
-
-              <button
-                (click)="editIncident(incident)"
-                class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50">
-
-                ✎ Edit
-
-              </button>
-
-              <button
-                (click)="deleteIncident(incident)"
-                class="rounded-lg border border-red-500 px-4 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-50">
-
-                🗑 Delete
-
-              </button>
 
             </div>
 
@@ -299,52 +234,35 @@
 
               <span
                 class="rounded-full px-3 py-1 text-xs font-semibold"
-                [ngClass]="getStatusClass(incident.status)">
+                [ngClass]="getStatusClass(incident.is_active)">
 
-                ● {{ getStatusLabel(incident.status) }}
+                ● {{ getStatusLabel(incident.is_active) }}
 
               </span>
 
             </div>
 
-            <!-- Map Placeholder -->
-            <div class="relative mb-5 flex h-64 items-center justify-center overflow-hidden rounded-xl bg-emerald-50">
-
-              <div class="absolute inset-0 opacity-50"
-                style="background-image: linear-gradient(35deg, transparent 47%, white 48%, white 51%, transparent 52%), linear-gradient(125deg, transparent 47%, white 48%, white 51%, transparent 52%); background-size: 90px 90px;">
-              </div>
-
-              <div class="absolute h-1 w-full rotate-12 bg-amber-300"></div>
-
-              <div class="absolute h-full w-1 -rotate-12 bg-white"></div>
-
-              <div class="relative flex flex-col items-center">
-
-                <span class="text-4xl">📍</span>
-
-                <span class="rounded-lg bg-white px-3 py-1 text-sm font-semibold shadow">
-                  {{ incident.address }}
-                </span>
-
-              </div>
-
-            </div>
+            <!-- Image -->
+              <img *ngIf="incident.photo"
+                [src]="incident.photo"
+                [alt]="incident.type"
+                class="w-full rounded-xl object-cover">
 
             <!-- Details -->
             <h3 class="mb-3 text-lg font-bold">
-              🚘 {{ incident.title }}
+              🚘 {{ incident.type }}
             </h3>
 
             <div class="space-y-3 text-sm">
 
               <p>
                 <span class="font-semibold text-slate-500">Date and time:</span>
-                {{ incident.date }}, {{ incident.time }}
+                {{ incident.created_at | date: 'dd.MM.yyyy HH:mm' }}
               </p>
 
               <p>
                 <span class="font-semibold text-slate-500">Location:</span>
-                {{ incident.address }}
+                {{ incident.long }}, {{ incident.lat }}
               </p>
 
               <p>
@@ -354,8 +272,23 @@
 
               <p>
                 <span class="font-semibold text-slate-500">Author:</span>
-                {{ incident.author }}
+                {{ incident.author.name }}
               </p>
+
+            </div>
+
+            <!-- Actions -->
+            <div
+            *ngIf="user_id == incident.author.id" 
+            class="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
+
+              <button
+                (click)="editIncident(incident)"
+                class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50">
+
+                ✎ Edit
+
+              </button>
 
             </div>
 
@@ -363,65 +296,98 @@
             <div class="mt-5 border-t border-slate-200 pt-5">
 
               <h3 class="mb-3 font-bold">
-                Help Requests ({{ pendingRequests.length }})
+                Help Requests ({{ pendingRequests(incident.id) ? pendingRequests(incident.id)?.length : 0 }})
               </h3>
 
               <div
-                *ngFor="let request of pendingRequests"
-                class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
+                *ngFor="let request of pendingRequests(incident.id)"
+                class="mb-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300"
+              >
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="truncate text-sm font-semibold text-slate-900">
+                      {{ request.user_name }}
+                    </p>
 
-                <img
-                  [src]="request.avatar"
-                  [alt]="request.user"
-                  class="h-10 w-10 rounded-full object-cover">
-
-                <div class="min-w-0 flex-1">
-
-                  <p class="font-semibold">
-                    {{ request.user }}
-                  </p>
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize"
+                      [ngClass]="{
+                        'bg-amber-100 text-amber-800': request.status === 'pending',
+                        'bg-emerald-100 text-emerald-800': request.status === 'accepted',
+                        'bg-rose-100 text-rose-800': request.status === 'rejected',
+                        'bg-blue-100 text-blue-800': request.status === 'completed'
+                      }"
+                    >
+                      {{ request.status }}
+                    </span>
+                  </div>
 
                   <p class="text-xs text-slate-500">
-                    {{ request.description }}
+                    {{ request.created_at | date: 'dd.MM.yyyy HH:mm' }}
                   </p>
-
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div
+                  *ngIf="request.status === 'pending' || request.status === 'accepted'"
+                  class="flex flex-wrap items-center gap-2"
+                >
+                  <ng-container *ngIf="request.status === 'pending' && user_id == incident.author.id">
+                    <button
+                      type="button"
+                      (click)="acceptRequest(request)"
+                      class="inline-flex items-center gap-1 rounded-lg bg-green-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-green-700 active:scale-95"
+                    >
+                      <span>✓</span> Accept
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="rejectRequest(request)"
+                      class="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 hover:border-red-400 active:scale-95"
+                    >
+                      <span>✕</span> Reject
+                    </button>
+                  </ng-container>
 
                   <button
-                    (click)="acceptRequest(request)"
-                    class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700">
-
-                    ✓ Accept
-
+                    *ngIf="request.status === 'accepted' && user_id == incident.author.id"
+                    type="button"
+                    (click)="completeRequest(request)"
+                    class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95"
+                  >
+                    <span>✔</span> Complete
                   </button>
-
-                  <button
-                    (click)="rejectRequest(request)"
-                    class="rounded-lg border border-red-500 px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50">
-
-                    ✕ Reject
-
-                  </button>
-
                 </div>
-
               </div>
 
               <p
-                *ngIf="pendingRequests.length === 0"
+                *ngIf="pendingRequests(incident.id) ? pendingRequests.length === 0 : true"
                 class="rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">
 
                 No pending help requests.
 
               </p>
 
+              <button
+                type="button"
+                *ngIf="user_id != incident.author.id && !incident?.help_requests?.some(req=>req.user_id?.toString() == this.user_id)"
+                (click)="sendHelpRequest(incident)"
+                [disabled]="isSendingRequest() || !incident.is_active"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+              >
+                @if (isSendingRequest()) {
+                  <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                  <span>Sending...</span>
+                } @else {
+                  <span>Send Request</span>
+                }
+              </button>
+
             </div>
 
             <!-- Close Incident -->
             <div
-              *ngIf="incident.status !== 'resolved'"
+              *ngIf="incident.is_active !== false && user_id == incident.author.id"
               class="mt-5 border-t border-slate-200 pt-5">
 
               <h3 class="mb-3 font-bold">

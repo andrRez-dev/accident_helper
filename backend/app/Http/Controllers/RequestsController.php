@@ -15,7 +15,10 @@ class RequestsController extends Controller
         $own_requests = HelpRequest::where('user_id', $user->id)->limit(20)->get();
 
         return response()->json([
-            'own_requests' => $own_requests
+            'message' => 'Successfull',
+            'data' => [
+                'own_requests' => $own_requests
+                ]
         ], 200);
     }
 
@@ -43,12 +46,13 @@ class RequestsController extends Controller
 
         $request = HelpRequest::create([
             'user_id' => $user->id,
-            'inc_id' => $req['incident_id']
+            'inc_id' => $req['incident_id'],
+            'status' => 'pending'
         ]);
 
         return response()->json([
-            'message' => 'Request created',
-            'request_info' => $request
+            'message' => 'Successfull',
+            'data' =>  $request
         ], 200);
     }
 
@@ -96,7 +100,9 @@ class RequestsController extends Controller
 
         return response()->json([
             'message' => 'Successfull', 
-            'request' => $updatedRequest,
+            'data' => [
+                'request' => $updatedRequest
+                ],
         ], 200);
     }
 }

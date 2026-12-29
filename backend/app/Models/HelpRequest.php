@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HelpRequest extends Model
 {
@@ -11,8 +14,11 @@ class HelpRequest extends Model
     protected $fillable = [
         'user_id', 
         'inc_id', 
-        'status'
+        'status',
     ];
 
-    
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 }

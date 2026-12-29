@@ -1,0 +1,160 @@
+<app-error-modal
+  [message]="errorMessage()"
+  (closed)="errorMessage.set(null)"
+/>
+
+<!-- Backdrop -->
+<div
+  *ngIf="isOpen()"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+  (click)="close()"
+>
+  <!-- Modal Card -->
+  <div
+    class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Report Incident</h2>
+        <p class="text-xs text-slate-500">Provide details and attach a photo if available.</p>
+      </div>
+      <button
+        type="button"
+        (click)="close()"
+        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+        aria-label="Close modal"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Form Body -->
+    <form (ngSubmit)="submitIncident()" #incidentForm="ngForm" class="space-y-4 p-6">
+      <!-- Incident Type -->
+      <div>
+        <label for="incident-type" class="mb-1.5 block text-xs font-semibold text-slate-700">
+          Incident Type <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="incident-type"
+          name="type_id"
+          [(ngModel)]="newIncident.type_id"
+          required
+          class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+        >
+          <option [ngValue]="null" disabled>Select a type...</option>
+          <option *ngFor="let type of incidentTypes()" [ngValue]="type.id">
+            {{ type.name }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="incident-desc" class="mb-1.5 block text-xs font-semibold text-slate-700">
+          Description <span class="text-red-500">*</span>
+        </label>
+        <textarea
+          id="incident-desc"
+          name="description"
+          [(ngModel)]="newIncident.description"
+          rows="3"
+          required
+          placeholder="Briefly describe what happened..."
+          class="w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+        ></textarea>
+      </div>
+
+      <!-- Photo Upload -->
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-slate-700">
+          Photo
+        </label>
+
+        <div
+          *ngIf="!photoPreview()"
+          class="relative flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center transition hover:border-blue-400 hover:bg-slate-100/70"
+        >
+          <input
+            type="file"
+            accept="image/*"
+            (change)="onPhotoSelected($event)"
+            class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+          <p class="text-xs font-medium text-slate-700">Click to upload or drag and drop</p>
+          <p class="mt-0.5 text-[11px] text-slate-400">PNG, JPG up to 5 MB</p>
+        </div>
+
+        <!-- Photo Preview -->
+        <div *ngIf="photoPreview()" class="relative overflow-hidden rounded-xl border border-slate-200">
+          <img
+            [src]="photoPreview()"
+            alt="Preview"
+            class="block h-44 w-full object-cover"
+          />
+          <button
+            type="button"
+            (click)="removePhoto()"
+            class="absolute right-2 top-2 rounded-lg bg-slate-900/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-xs transition hover:bg-slate-900"
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+
+      <!-- Coordinates Display -->
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700">Your Location</span>
+          <button
+            type="button"
+            (click)="detectLocation()"
+            [disabled]="isLocating()"
+            class="text-xs font-medium text-blue-600 transition hover:text-blue-700 disabled:opacity-50"
+          >
+            {{ isLocating() ? 'Detecting...' : 'Refresh' }}
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="block text-[11px] text-slate-400">Latitude</span>
+            <span class="font-mono font-medium text-slate-800">
+              {{ newIncident.lat !== null ? (newIncident.lat | number: '1.5-5') : '—' }}
+            </span>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="block text-[11px] text-slate-400">Longitude</span>
+            <span class="font-mono font-medium text-slate-800">
+              {{ newIncident.long !== null ? (newIncident.long | number: '1.5-5') : '—' }}
+            </span>
+          </div>
+        </div>
+
+        <p *ngIf="locationError()" class="mt-2 text-[11px] text-red-500">
+          {{ locationError() }}
+        </p>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
+        <button
+          type="button"
+          (click)="close()"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="incidentForm.invalid || isSubmitting()"
+          class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ isSubmitting() ? 'Submitting...' : 'Submit Incident' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -16,7 +16,7 @@ class UsersController extends Controller
      */
     public function register(Request $req){
         $req->validate([
-            'username' => 'required|alpha_dash:ascii|min:2|max:28',
+            'username' => 'required|string|min:2|max:28|regex:/^[\p{L}\s\-\'\.]+$/u',
             'email' => 'required|email',
             'password' => 'required|alpha_dash:ascii|min:6|max:255'
         ]);
@@ -49,10 +49,10 @@ class UsersController extends Controller
     public function login(Request $req){
         $req->validate([
             'email' => 'required|email',
-            'password' => 'required|aplha_dash:ascii|min:6|max:255'
+            'password' => 'required|alpha_dash:ascii|min:6|max:255'
         ]);
 
-        $user = User::where('email', $req['email']);
+        $user = User::where('email', $req['email'])->first();
         if(empty($user) || !Hash::check($req['password'], $user->password)){
             return response()->json([
                 'Wrong email or password'

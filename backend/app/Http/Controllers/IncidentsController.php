@@ -21,7 +21,7 @@ class IncidentsController extends Controller
             'user:id,name,email,phone',
             'type:id,name',
             'photo:id,path',
-            'help_request:id,inc_id,user_id,status',
+            'help_request:id,inc_id,user_id,status,created_at',
         ])
         ->latest('created_at')
         ->get();
@@ -29,6 +29,7 @@ class IncidentsController extends Controller
 
         return response()->json([
             'status' => true,
+            'message' => 'Successfull',
             'count' => $incidents->count(),
             'data' => $incidents->map(function ($incident) {
                 return [
@@ -36,8 +37,9 @@ class IncidentsController extends Controller
                     'description' => $incident->description,
                     'long' => (float) $incident->long,
                     'lat' => (float) $incident->lat,
-
-                    'type' => $incident->type,
+                    'is_active' => (boolean) $incident->is_active,
+                    'created_at' => $incident->created_at,
+                    'type' => $incident->type->name,
                     'photo' => $incident->photo
                     ? (
                         parse_url($incident->photo->path, PHP_URL_SCHEME) !== null
@@ -46,7 +48,7 @@ class IncidentsController extends Controller
                     )
                     : null,
 
-                    'user' => $incident->user ? [
+                    'author' => $incident->user ? [
                         'id' => $incident->user->id,
                         'name' => $incident->user->name,
 
@@ -61,9 +63,34 @@ class IncidentsController extends Controller
                                 : null,
                     ] : null,
 
-                    'help_request' => $incident->help_request,
+                    'help_requests' => $incident->help_request->map(function ($request) {
+                        return [
+                            'id' => $request->id,
+                            'user_id' => $request->user_id,
+                            'user_name' => $request->user?->name,
+                            'inc_id' => $request->inc_id,
+                            'status' => $request->status,
+                            'created_at' => $request->created_at,
+                        ];
+                    }),
                 ];
             }),
+        ]);
+    }
+
+    public function get_form_data(Request $req){
+        $user = $req->user();
+
+        $types = IncidentType::get();
+
+        return response()->json([
+            'status' => 'Successfull',
+            'data' => $types->map(function ($request) {
+                    return [
+                        'id' => $request->id,
+                        'name' => $request->name
+                    ];
+                })
         ]);
     }
 
@@ -86,18 +113,23 @@ class IncidentsController extends Controller
             'lat' => $req['lat']
         ]);
 
-        $photoPath = $req->file('photo')->store("incidentsPhotos/{$incident->id}", 'public');
+        if($req->hasFile('photo') && $req->file('photo')->isValid()){
+            $photoPath = $req->file('photo')->store("incidentsPhotos/{$incident->id}", 'public');
         
-        $photo = Photo::create([
-            'path' => $photoPath
-        ]);
+            $photo = Photo::create([
+                'path' => $photoPath
+            ]);
 
-        $incident->update([
-            'photo_id' => $photo->id
-        ]);
+            $incident->update([
+                'photo_id' => $photo->id
+            ]);
+        }
 
         return response()->json([
-            'message' => 'Successfull'
+            'message' => 'Successfull',
+            'data' => [
+                'incident' => $incident
+            ]
         ]);
     }
 
@@ -134,7 +166,10 @@ class IncidentsController extends Controller
         }
         
         return response()->json([
-            'message' => 'Successfull'
+            'message' => 'Successfull',
+            'data' => [
+                'incident' => $incident
+            ]
         ]);
     }
 

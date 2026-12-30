@@ -25,16 +25,6 @@
           Dashboard
         </a>
 
-        <a class="flex cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-slate-800">
-          <span class="text-xl">▤</span>
-          My Incidents
-        </a>
-
-        <a class="flex cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-slate-300 transition hover:bg-slate-800">
-          <span class="text-xl">◉</span>
-          Help Requests
-        </a>
-
       </nav>
 
       <!-- Logout -->
@@ -51,6 +41,8 @@
     <app-add-incident-modal
     [isOpen]="isModalOpen()"
     (closed)="isModalOpen.set(false)"
+    [isEditing]="isModalForEditing()"
+    [editingIncident]="editingData()"
     (incidentCreated)="loadIncidents()"
     />
 
@@ -72,14 +64,14 @@
 
         <div class="flex items-center gap-4">
 
-          <!-- Notifications -->
+          <!-- Notifications
           <button class="relative rounded-full bg-white p-3 shadow-sm">
             <span class="text-xl">♧</span>
 
             <span class="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
               2
             </span>
-          </button>
+          </button> -->
 
           <!-- User profile -->
           <div class="hidden items-center gap-3 sm:flex">
@@ -89,8 +81,6 @@
             </div>
 
             <span class="font-medium">{{ user_name }}</span>
-            <span>⌄</span>
-
           </div>
 
         </div>
@@ -127,7 +117,7 @@
               </p>
 
               <button
-                (click)="isModalOpen.set(true)"
+                (click)="createIncident()"
                 class="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-lg transition hover:bg-blue-700 active:scale-95">
 
                 ➤ Send a help request →
@@ -151,12 +141,35 @@
                 Recent Incidents
               </h2>
 
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+                <button
+                  type="button"
+                  (click)="showOnlyMyIncidents.set(false)"
+                  class="rounded-lg px-3.5 py-1.5 text-xs font-semibold transition"
+                  [class]="!showOnlyMyIncidents()
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700'"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  (click)="showOnlyMyIncidents.set(true)"
+                  class="rounded-lg px-3.5 py-1.5 text-xs font-semibold transition"
+                  [class]="showOnlyMyIncidents()
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700'"
+                >
+                  My incidents
+                </button>
+              </div>
+
             </div>
 
             <div class="divide-y divide-slate-100">
 
               <div
-                *ngFor="let incident of incidents()"
+                *ngFor="let incident of filteredIncidents()"
                 (click)="selectIncident(incident.id)"
                 class="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-slate-50"
                 [ngClass]="{
@@ -198,7 +211,7 @@
                   </div>
 
                   <p class="mt-1 truncate text-sm text-slate-500">
-                    {{ incident.long }}, {{ incident.lat }}
+                    {{ incident.lat }}, {{ incident.long }}
                   </p>
 
                 </div>
@@ -262,7 +275,19 @@
 
               <p>
                 <span class="font-semibold text-slate-500">Location:</span>
-                {{ incident.long }}, {{ incident.lat }}
+                {{ incident.lat }}, {{ incident.long }}
+                <a
+                  [href]="'https://www.google.com/maps?q=' + incident.lat + ',' + incident.long"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100 active:scale-[0.98]"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  <span>Google Maps</span>
+                </a>
               </p>
 
               <p>
@@ -274,6 +299,17 @@
                 <span class="font-semibold text-slate-500">Author:</span>
                 {{ incident.author.name }}
               </p>
+
+              <p *ngIf="incident?.help_requests?.some(req=>req.user_id?.toString() == this.user_id && req.status === 'accepted')">
+                <span class="font-semibold text-slate-500">Phone number:</span>
+                {{ incident.author.phone }}
+              </p>
+
+              <p *ngIf="incident?.help_requests?.some(req=>req.user_id?.toString() == this.user_id && req.status === 'accepted')">
+                <span class="font-semibold text-slate-500">Email:</span>
+                {{ incident.author.email }}
+              </p>
+
 
             </div>
 
@@ -328,7 +364,7 @@
                 </div>
 
                 <div
-                  *ngIf="request.status === 'pending' || request.status === 'accepted'"
+                  *ngIf="request.status === 'pending' || request.status === 'accepted' || request.status === 'rejected'"
                   class="flex flex-wrap items-center gap-2"
                 >
                   <ng-container *ngIf="request.status === 'pending' && user_id == incident.author.id">

@@ -6,6 +6,12 @@ import { ApiResponse } from '@/app/models/ApiResponse';
 import { IncidentType } from '@/app/models/IncidentType';
 import { ErrorModal } from '../error-modal/error-modal.component';
 
+interface editIncident {
+  id: number,
+  type_id: number,
+  description: string,
+}
+
 @Component({
   selector: 'app-add-incident-modal',
   standalone: true,
@@ -16,11 +22,11 @@ export class AddIncidentModalComponent {
   private apiService = inject(ApiService);
   private errorMessage = signal<string | null>(null);
 
-  // Вход: открыта ли модалка и список типов
   isOpen = input.required<boolean>();
+  isEditing = input.required<boolean>();
+  editingIncident = input.required<editIncident | null>();
   incidentTypes = signal<IncidentType[]>([]);
 
-  // Выходы: закрытие и событие успешного создания
   closed = output<void>();
   incidentCreated = output<void>();
 
@@ -31,6 +37,7 @@ export class AddIncidentModalComponent {
   selectedPhoto: File | null = null;
 
   newIncident = {
+    id: null as number | null,
     type_id: null as number | null,
     description: '',
     lat: null as number | null,
@@ -49,9 +56,22 @@ export class AddIncidentModalComponent {
         console.error('Error:', err);
       }
     });
-    // Автоматически запрашиваем координаты при открытии модалки
+
     effect(() => {
-      if (this.isOpen()) {
+      console.log('editing type_id:', this.editingIncident()?.type_id, typeof this.editingIncident()?.type_id);
+      console.log('types:', this.incidentTypes().map(t => ({ id: t.id, type: typeof t.id })));
+      if (!this.isOpen()) {
+        return
+      }
+
+      const editing = this.editingIncident();
+      if(editing){
+        this.newIncident.id = editing.id;
+        this.newIncident.type_id = editing.type_id;
+        this.newIncident.description = editing.description;
+      }
+      else{
+        this.resetForm();
         this.detectLocation();
       }
     });
@@ -111,24 +131,43 @@ export class AddIncidentModalComponent {
 
     this.isSubmitting.set(true);
 
-    this.apiService.sendRequestToApi('accident', 'POST', formData).subscribe({
-      next: () => {
-        this.isSubmitting.set(false);
-        this.resetForm();
-        this.incidentCreated.emit();
-        this.close();
-      },
-      error: (err) => {
-        const msg = err?.error?.message ?? 'Something went wrong. Please try again.';
-        this.errorMessage.set(msg);
-        console.error('Error creating incident:', err);
-        this.isSubmitting.set(false);
-      },
-    });
+    if(this.isEditing()){
+      formData.append('_method', 'PUT');
+      this.apiService.sendRequestToApi(`accident/${this.newIncident.id}`, 'POST', formData).subscribe({
+        next: () => {
+          this.isSubmitting.set(false);
+          this.resetForm();
+          this.incidentCreated.emit();
+          this.close();
+        },
+        error: (err) => {
+          const msg = err?.error?.message ?? 'Something went wrong. Please try again.';
+          this.errorMessage.set(msg);
+          console.error('Error creating incident:', err);
+          this.isSubmitting.set(false);
+        },
+      });
+    }
+    else{
+      this.apiService.sendRequestToApi('accident', 'POST', formData).subscribe({
+        next: () => {
+          this.isSubmitting.set(false);
+          this.resetForm();
+          this.incidentCreated.emit();
+          this.close();
+        },
+        error: (err) => {
+          const msg = err?.error?.message ?? 'Something went wrong. Please try again.';
+          this.errorMessage.set(msg);
+          console.error('Error creating incident:', err);
+          this.isSubmitting.set(false);
+        },
+      });
+    }
   }
 
   private resetForm() {
-    this.newIncident = { type_id: null, description: '', lat: null, long: null };
+    this.newIncident = { id: null, type_id: null, description: '', lat: null, long: null };
     this.removePhoto();
     this.locationError.set(null);
   }

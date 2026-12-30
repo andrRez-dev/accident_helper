@@ -1,4 +1,4 @@
-import { Component, PLATFORM_ID, signal } from '@angular/core';
+import { Component, PLATFORM_ID, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '@/app/services/auth-service';
 import { Router } from '@angular/router';
@@ -13,6 +13,12 @@ import { ErrorModal } from '../error-modal/error-modal.component';
 import { HttpResponse } from '@angular/common/http';
 import { subscribe } from 'node:diagnostics_channel';
 import { NetworkResources } from 'node:inspector/promises';
+
+interface editIncident {
+  id: number,
+  type_id: number,
+  description: string,
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -35,6 +41,10 @@ export class DashboardComponent {
 
   incidents = signal<Incident[]>([]);
   isModalOpen = signal(false);
+  isModalForEditing = signal(false);
+  editingData = signal<editIncident | null>(null);
+
+  showOnlyMyIncidents = signal<boolean>(false);
 
 
   ngOnInit(): void {
@@ -85,10 +95,24 @@ export class DashboardComponent {
     });
   }
 
+  filteredIncidents = computed(() => {
+    const list = this.incidents();
+    if (!this.showOnlyMyIncidents()) {
+      return list;
+    }
+    const currentUserId = Number(this.user_id);
+    return list.filter(incident => Number(incident.author.id) === currentUserId);
+  });
+
   selectIncident(id: number): void {
     this.selectedIncidentId = id;
   }
 
+  createIncident() : void{
+    this.isModalForEditing.set(false);
+    this.editingData.set(null)
+    this.isModalOpen.set(true)
+  }
 
   sendHelpRequest(incident : Incident): void {
     if (this.isSendingRequest()) return;
@@ -191,6 +215,7 @@ export class DashboardComponent {
               incident.id === request.inc_id
                 ? {
                     ...incident,
+                    is_active: false,
                     help_requests: (incident.help_requests ?? []).map(req =>
                       req.id === request.id ? { ...req, status: 'completed' as const} : req
                     ),
@@ -209,7 +234,13 @@ export class DashboardComponent {
   }
 
   editIncident(incident: Incident): void {
-    alert(`Editing incident #${incident.id}`);
+    this.isModalForEditing.set(true);
+    this.editingData.set({
+      id: incident.id,
+      type_id: incident.type_id,
+      description: incident.description
+    })
+    this.isModalOpen.set(true)
   }
 
   closeIncident(incident: Incident): void {

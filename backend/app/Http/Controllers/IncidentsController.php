@@ -39,6 +39,7 @@ class IncidentsController extends Controller
                     'lat' => (float) $incident->lat,
                     'is_active' => (boolean) $incident->is_active,
                     'created_at' => $incident->created_at,
+                    'type_id' => $incident->type_id,
                     'type' => $incident->type->name,
                     'photo' => $incident->photo
                     ? (
@@ -160,9 +161,13 @@ class IncidentsController extends Controller
             'lat' => $req['lat']
         ]);
 
-        if($req->hasFile('photo') && $req->file('file')->isValid()){
-            Storage::delete($incident->photo->path);
-            $req->file('photo')->store("incidentsPhotos/{$incident->id}", 'public');
+        if($req->hasFile('photo') && $req->file('photo')->isValid()){
+            Storage::disk('public')->delete($incident->photo->path);
+            $photoPath = $req->file('photo')->store("incidentsPhotos/{$incident->id}", 'public');
+            $photo = Photo::where('id', $incident->photo_id);
+            $photo->update([
+                'path' => $photoPath
+            ]);
         }
         
         return response()->json([

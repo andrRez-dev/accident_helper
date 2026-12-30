@@ -2,6 +2,7 @@ import { HelpRequest } from "./HelpRequest";
 
 export interface Incident {
   id: number;
+  type_id: number;
   type: string;
   long: number;
   lat: number;

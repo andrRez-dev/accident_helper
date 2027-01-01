@@ -183,7 +183,7 @@ class IncidentsController extends Controller
 
         $req->merge(['incident_id' => $incident_id]);
         $req->validate([
-            'incident_id' => 'required|exists:types_of_incidents,id'
+            'incident_id' => 'required|exists:incidents,id'
         ]);
 
         $incident = Incident::where('id', $req['incident_id'])->first();

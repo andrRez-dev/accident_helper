@@ -37,7 +37,9 @@ class RequestsController extends Controller
             ], 400);
         }
         
-        $own_requests = HelpRequest::where('id', $user->id)->orWhereDate('created_at', '<=', now()->plus(0, 0, 0, 0, 1));
+        $own_requests = HelpRequest::where('user_id', $user->id)
+            ->whereDate('created_at', '<=', now()->addDay())
+            ->get();
         if($own_requests->count() > 5){
             return response()->json([
                 'message' => 'Bad request. Wait for limit update'
